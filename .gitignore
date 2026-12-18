@@ -2,3 +2,9 @@ build*/
 *~
 *.pyc
 *.pyo
+
+.vscode/
+flash/
+notes
+uefi-keys/
+layers/meta-tegrademo/recipes-bsp/uefi/files/UefiDefaultSecurityKeys.dts

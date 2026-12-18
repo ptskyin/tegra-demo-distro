@@ -254,11 +254,13 @@ PACKAGECONFIG:append:pn-qemu-system-native = " sdl"
 PACKAGE_CLASSES = "package_deb"
 # Put apt and dpkg on the board. A package feed is not configured, see PACKAGE_FEED_URIS.
 EXTRA_IMAGE_FEATURES += "package-management"
-# meta-tpm skips some bbappends unless tpm2 is a distro feature. This is the software side
-# only; /dev/tpm0 needs a TPM or firmware TPM that this configuration does not provide.
+# meta-tpm skips some bbappends unless tpm2 is a distro feature.
 DISTRO_FEATURES:append = " tpm2"
 # efitools comes from meta-tegrademo/recipes-bsp/efitools; tpm2-tools and tpm2-tss from meta-tpm
 IMAGE_INSTALL:append = " efibootmgr efivar efitools tpm2-tools tpm2-tss"
+# UEFI Secure Boot signing keys (auto-generated in uefi-keys/ by setup-env)
+TEGRA_UEFI_DB_KEY ?= "${TEGRADEMO_REPO_DIR}/uefi-keys/db.key"
+TEGRA_UEFI_DB_CERT ?= "${TEGRADEMO_REPO_DIR}/uefi-keys/db.crt"
 
 # CONF_VERSION is increased each time build/conf/ changes incompatibly and is used to
 # track the version of this file when it was generated. This can safely be ignored if

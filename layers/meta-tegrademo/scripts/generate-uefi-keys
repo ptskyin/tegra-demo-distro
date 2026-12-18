@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Generate development UEFI Secure Boot keys (PK, KEK, db) using efitools
+# and UefiDefaultSecurityKeys.dts if they do not already exist.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${1:-$(readlink -f "${SCRIPT_DIR}/../../..")}"
+KEY_DIR="${REPO_ROOT}/uefi-keys"
+DTS_FILE="${REPO_ROOT}/layers/meta-tegrademo/recipes-bsp/uefi/files/UefiDefaultSecurityKeys.dts"
+
+if [[ -s "${KEY_DIR}/PK.key" && -s "${KEY_DIR}/KEK.key" && -s "${KEY_DIR}/db.key" \
+      && -s "${KEY_DIR}/db.crt" && -s "${DTS_FILE}" ]]; then
+    exit 0
+fi
+
+for cmd in openssl uuidgen cert-to-efi-sig-list sign-efi-sig-list od; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "Error: required command not found for UEFI key generation: $cmd" >&2
+        if [[ "$cmd" == "cert-to-efi-sig-list" || "$cmd" == "sign-efi-sig-list" ]]; then
+            echo "Install efitools on the host (e.g., sudo apt install efitools)." >&2
+        fi
+        exit 1
+    fi
+done
+
+mkdir -p "${KEY_DIR}" "$(dirname "${DTS_FILE}")"
+
+if [[ ! -s "${KEY_DIR}/guid.txt" ]]; then
+    uuidgen > "${KEY_DIR}/guid.txt"
+fi
+GUID="$(cat "${KEY_DIR}/guid.txt")"
+
+for name in PK KEK db; do
+    if [[ ! -s "${KEY_DIR}/${name}.key" || ! -s "${KEY_DIR}/${name}.crt" ]]; then
+        echo "Generating UEFI Secure Boot test key: ${name}"
+        openssl req -newkey rsa:2048 -nodes \
+            -keyout "${KEY_DIR}/${name}.key" \
+            -new -x509 -sha256 -days 3650 \
+            -subj "/CN=Jetson Test ${name}/" \
+            -out "${KEY_DIR}/${name}.crt" >/dev/null 2>&1
+        chmod 600 "${KEY_DIR}/${name}.key"
+    fi
+    cert-to-efi-sig-list -g "${GUID}" "${KEY_DIR}/${name}.crt" "${KEY_DIR}/${name}.esl"
+done
+
+sign-efi-sig-list -g "${GUID}" -k "${KEY_DIR}/PK.key"  -c "${KEY_DIR}/PK.crt"  PK  "${KEY_DIR}/PK.esl"  "${KEY_DIR}/PK.auth"  >/dev/null
+sign-efi-sig-list -g "${GUID}" -k "${KEY_DIR}/PK.key"  -c "${KEY_DIR}/PK.crt"  KEK "${KEY_DIR}/KEK.esl" "${KEY_DIR}/KEK.auth" >/dev/null
+sign-efi-sig-list -g "${GUID}" -k "${KEY_DIR}/KEK.key" -c "${KEY_DIR}/KEK.crt" db  "${KEY_DIR}/db.esl"  "${KEY_DIR}/db.auth"  >/dev/null
+
+{
+    cat <<'EOF'
+/** @file
+*
+*  Copyright (c) 2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+*
+*  SPDX-License-Identifier: BSD-2-Clause-Patent
+*
+**/
+/dts-v1/;
+/plugin/;
+/ {
+    overlay-name = "UEFI Secure Boot Keys";
+    fragment@0 {
+        target-path = "/";
+        board_config {
+            sw-modules = "uefi";
+        };
+        __overlay__ {
+            firmware {
+                uefi {
+                    variables {
+                        gNVIDIAPublicVariableGuid {
+                            EnrollDefaultSecurityKeys {
+                                data = [01];
+                                non-volatile;
+                            };
+                        };
+                        gEfiGlobalVariableGuid {
+                            PKDefault {
+                                data = [
+EOF
+    od -t x1 -An "${KEY_DIR}/PK.esl"
+    cat <<'EOF'
+                                ];
+                                non-volatile;
+                            };
+                            KEKDefault {
+                                data = [
+EOF
+    od -t x1 -An "${KEY_DIR}/KEK.esl"
+    cat <<'EOF'
+                                ];
+                                non-volatile;
+                            };
+                            dbDefault {
+                                data = [
+EOF
+    od -t x1 -An "${KEY_DIR}/db.esl"
+    cat <<'EOF'
+                                ];
+                                non-volatile;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+};
+EOF
+} > "${DTS_FILE}"
+
+echo "Generated UEFI Secure Boot keys in ${KEY_DIR} and ${DTS_FILE}"

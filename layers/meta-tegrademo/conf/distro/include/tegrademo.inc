@@ -16,6 +16,7 @@ TARGET_VENDOR = "-oe4t"
 # setting int the template bblayers.conf.sample file)
 # each time the layer settings are changed.
 REQUIRED_TD_BBLAYERS_CONF_VERSION = "${DISTRO}-10"
+TEGRADEMO_REPO_DIR ?= "${@os.path.normpath('${TOPDIR}/..')}"
 
 LOCALCONF_VERSION = "2"
 
