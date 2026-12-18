@@ -246,6 +246,20 @@ PACKAGECONFIG:append:pn-qemu-system-native = " sdl"
 #
 #BB_SERVER_TIMEOUT = "60"
 
+#
+# apt, EFI variable tools and TPM2 tools in the image
+#
+# apt installs .deb files, so build deb packages instead of the distro default (rpm).
+# This repackages every recipe on the first build.
+PACKAGE_CLASSES = "package_deb"
+# Put apt and dpkg on the board. A package feed is not configured, see PACKAGE_FEED_URIS.
+EXTRA_IMAGE_FEATURES += "package-management"
+# meta-tpm skips some bbappends unless tpm2 is a distro feature. This is the software side
+# only; /dev/tpm0 needs a TPM or firmware TPM that this configuration does not provide.
+DISTRO_FEATURES:append = " tpm2"
+# efitools comes from meta-tegrademo/recipes-bsp/efitools; tpm2-tools and tpm2-tss from meta-tpm
+IMAGE_INSTALL:append = " efibootmgr efivar efitools tpm2-tools tpm2-tss"
+
 # CONF_VERSION is increased each time build/conf/ changes incompatibly and is used to
 # track the version of this file when it was generated. This can safely be ignored if
 # this doesn't mean anything to you.

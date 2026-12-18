@@ -15,6 +15,7 @@ Metadata layers are brought in as git submodules:
 | meta-tegra-community  | master         | OE4T layer with additions from the community        |
 | meta-openembedded     | master         | OpenEmbedded layers                                 |
 | meta-virtualization   | master         | Virtualization layer for docker support             |
+| meta-security         | master         | Only its meta-tpm sublayer, for the TPM2 tools      |
 
 ## Prerequisites
 

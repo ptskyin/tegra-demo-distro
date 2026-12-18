@@ -38,6 +38,12 @@ repos:
     path: repos/meta-virtualization
     url: https://git.yoctoproject.org/meta-virtualization
 
+  meta-security:
+    path: repos/meta-security
+    url: https://git.yoctoproject.org/meta-security
+    layers:
+      meta-tpm:
+
 local_conf_header:
   tegra: |
     # these two classes only work as intended when being inherited in the

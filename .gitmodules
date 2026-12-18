@@ -26,3 +26,7 @@
 	path = repos/meta-swupdate
 	url = https://github.com/sbabic/meta-swupdate.git
 	branch = master
+[submodule "repos/meta-security"]
+	path = repos/meta-security
+	url = https://git.yoctoproject.org/meta-security
+	branch = master
